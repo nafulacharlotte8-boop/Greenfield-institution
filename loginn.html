@@ -1,0 +1,518 @@
+<?php require_once 'config.php'; ?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Greenfield Institute | Secure Login</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: linear-gradient(135deg, #0f2b3d 0%, #1b4a6e 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            position: relative;
+        }
+
+        /* Animated background blobs */
+        body::before {
+            content: '';
+            position: absolute;
+            width: 300px;
+            height: 300px;
+            background: radial-gradient(circle, rgba(52, 152, 219, 0.3) 0%, rgba(52, 152, 219, 0) 70%);
+            border-radius: 50%;
+            top: 10%;
+            left: -100px;
+            animation: float 20s infinite ease-in-out;
+            z-index: 0;
+        }
+
+        body::after {
+            content: '';
+            position: absolute;
+            width: 400px;
+            height: 400px;
+            background: radial-gradient(circle, rgba(46, 204, 113, 0.2) 0%, rgba(46, 204, 113, 0) 70%);
+            border-radius: 50%;
+            bottom: -150px;
+            right: -100px;
+            animation: float 25s infinite reverse;
+            z-index: 0;
+        }
+
+        @keyframes float {
+            0% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(30px, -20px) scale(1.05); }
+            100% { transform: translate(0, 0) scale(1); }
+        }
+
+        .container {
+            width: 100%;
+            max-width: 480px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 2;
+        }
+
+        .form-card {
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(0px);
+            border-radius: 32px;
+            box-shadow: 0 25px 45px -12px rgba(0, 0, 0, 0.35), 0 4px 12px rgba(0, 0, 0, 0.05);
+            overflow: hidden;
+            transition: transform 0.2s ease, box-shadow 0.3s ease;
+        }
+
+        .form-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 30px 55px -15px rgba(0, 0, 0, 0.4);
+        }
+
+        .card-header {
+            background: linear-gradient(120deg, #1e4663, #0f2b3d);
+            padding: 2rem 2rem 1.5rem;
+            text-align: center;
+            color: white;
+        }
+
+        .card-header h2 {
+            font-size: 1.9rem;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+            margin-bottom: 0.5rem;
+        }
+
+        .card-header h3 {
+            font-size: 1rem;
+            font-weight: 500;
+            opacity: 0.85;
+            margin-top: 0.25rem;
+        }
+
+        .institute-icon {
+            font-size: 2.8rem;
+            margin-bottom: 0.5rem;
+            display: inline-block;
+            background: rgba(255,255,255,0.2);
+            width: 70px;
+            height: 70px;
+            line-height: 70px;
+            border-radius: 50%;
+        }
+
+        .card-body {
+            padding: 2rem 2rem 2rem;
+        }
+
+        .message {
+            padding: 0.9rem 1rem;
+            border-radius: 18px;
+            margin-bottom: 1.5rem;
+            font-size: 0.9rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            backdrop-filter: blur(4px);
+            animation: slideIn 0.25s ease-out;
+        }
+
+        .message i {
+            font-size: 1.2rem;
+        }
+
+        .error {
+            background-color: #fee2e2;
+            border-left: 5px solid #dc2626;
+            color: #991b1b;
+        }
+
+        .success {
+            background-color: #e0f2fe;
+            border-left: 5px solid #0f6e3f;
+            color: #065f46;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-12px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .input-group {
+            margin-bottom: 1.5rem;
+            position: relative;
+        }
+
+        .input-group i {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #7f8c8d;
+            font-size: 1.1rem;
+            transition: color 0.2s;
+            pointer-events: none;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 0.9rem 1rem 0.9rem 2.8rem;
+            font-size: 1rem;
+            font-family: 'Inter', sans-serif;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 20px;
+            outline: none;
+            transition: all 0.25s;
+            background-color: #fefefe;
+            font-weight: 500;
+        }
+
+        .input-group input:focus {
+            border-color: #1e4663;
+            box-shadow: 0 0 0 4px rgba(30, 70, 99, 0.15);
+        }
+
+        .input-group input:hover {
+            border-color: #b0c4de;
+        }
+
+        .password-wrapper {
+            position: relative;
+        }
+
+        .toggle-password {
+            position: absolute;
+            right: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: #5b6e8c;
+            font-size: 1.1rem;
+            transition: color 0.2s;
+            z-index: 2;
+        }
+
+        .toggle-password:hover {
+            color: #1e4663;
+        }
+
+        .form-options {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 1.2rem 0 1.8rem;
+            font-size: 0.85rem;
+        }
+
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            cursor: pointer;
+            color: #2c3e50;
+            font-weight: 500;
+        }
+
+        .checkbox-label input {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+            accent-color: #1e4663;
+        }
+
+        .forgot-link {
+            color: #1e4663;
+            text-decoration: none;
+            font-weight: 600;
+            transition: color 0.2s;
+        }
+
+        .forgot-link:hover {
+            color: #0f2b3d;
+            text-decoration: underline;
+        }
+
+        .login-btn {
+            width: 100%;
+            padding: 0.9rem;
+            background: linear-gradient(95deg, #1e4663, #123653);
+            border: none;
+            border-radius: 40px;
+            color: white;
+            font-size: 1rem;
+            font-weight: 700;
+            font-family: 'Inter', sans-serif;
+            cursor: pointer;
+            transition: all 0.25s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.6rem;
+            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.1);
+        }
+
+        .login-btn i {
+            font-size: 1rem;
+            transition: transform 0.2s;
+        }
+
+        .login-btn:hover {
+            background: linear-gradient(95deg, #123653, #0a293e);
+            transform: scale(1.01);
+            box-shadow: 0 12px 22px rgba(0, 0, 0, 0.15);
+        }
+
+        .login-btn:active {
+            transform: scale(0.98);
+        }
+
+        .login-btn:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .register-link {
+            text-align: center;
+            margin-top: 2rem;
+            padding-top: 1rem;
+            border-top: 1px solid #eef2f6;
+            font-size: 0.9rem;
+            color: #4a627a;
+        }
+
+        .register-link a {
+            color: #1e4663;
+            font-weight: 700;
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+
+        .register-link a:hover {
+            color: #0a293e;
+            text-decoration: underline;
+        }
+
+        .footer-note {
+            text-align: center;
+            margin-top: 1.2rem;
+            font-size: 0.7rem;
+            color: #ccdcec;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        }
+
+        @media (max-width: 520px) {
+            .card-body {
+                padding: 1.75rem;
+            }
+            .card-header {
+                padding: 1.5rem;
+            }
+            .input-group input {
+                padding: 0.8rem 1rem 0.8rem 2.5rem;
+            }
+            .form-options {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 0.6rem;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="form-card">
+        <div class="card-header">
+            <div class="institute-icon">
+                <i class="fas fa-graduation-cap"></i>
+            </div>
+            <h2>Greenfield Institute</h2>
+            <h3>Course Registration System</h3>
+        </div>
+        <div class="card-body">
+            <?php if(isset($_GET['error'])): 
+                $errorMsg = "Invalid email or password. Please try again.";
+                // Optional: enhance error mapping for better UX without breaking existing flow
+                $errorCode = trim($_GET['error']);
+                if($errorCode === 'empty') $errorMsg = "Both email and password are required.";
+                if($errorCode === 'inactive') $errorMsg = "Account is inactive. Contact support.";
+                if($errorCode === 'locked') $errorMsg = "Too many failed attempts. Try again later.";
+            ?>
+                <div class="message error">
+                    <i class="fas fa-circle-exclamation"></i>
+                    <span><?php echo htmlspecialchars($errorMsg); ?></span>
+                </div>
+            <?php endif; ?>
+            
+            <?php if(isset($_GET['registered'])): ?>
+                <div class="message success">
+                    <i class="fas fa-check-circle"></i>
+                    <span>Registration successful! Please login with your credentials.</span>
+                </div>
+            <?php endif; ?>
+            
+            <form action="login.php" method="POST" id="loginForm">
+                <div class="input-group">
+                    <i class="fas fa-envelope"></i>
+                    <input type="email" name="email" id="email" placeholder="Email address" autocomplete="email" required>
+                </div>
+                
+                <div class="input-group">
+                    <i class="fas fa-lock"></i>
+                    <div class="password-wrapper">
+                        <input type="password" name="password" id="password" placeholder="Password" autocomplete="current-password" required>
+                        <button type="button" class="toggle-password" id="togglePwd" aria-label="Show password">
+                            <i class="far fa-eye-slash"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="form-options">
+                    <label class="checkbox-label">
+                        <input type="checkbox" name="remember" id="remember"> 
+                        <span>Remember me</span>
+                    </label>
+                    <a href="#" class="forgot-link">Forgot password?</a>
+                </div>
+                
+                <button type="submit" class="login-btn" id="loginBtn">
+                    <i class="fas fa-arrow-right-to-bracket"></i>
+                    <span>Sign In</span>
+                </button>
+            </form>
+            
+            <div class="register-link">
+                <i class="far fa-user-plus"></i> Don't have an account? <a href="register.php">Create account</a>
+            </div>
+        </div>
+    </div>
+    <div class="footer-note">
+        <i class="fas fa-shield-alt"></i> Secure portal · Protected access
+    </div>
+</div>
+
+<script>
+    (function() {
+        // === Toggle password visibility ===
+        const toggleBtn = document.getElementById('togglePwd');
+        const passwordField = document.getElementById('password');
+        
+        if (toggleBtn && passwordField) {
+            toggleBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                const type = passwordField.getAttribute('type') === 'password' ? 'text' : 'password';
+                passwordField.setAttribute('type', type);
+                const icon = toggleBtn.querySelector('i');
+                if (icon) {
+                    if (type === 'text') {
+                        icon.classList.remove('fa-eye-slash');
+                        icon.classList.add('fa-eye');
+                    } else {
+                        icon.classList.remove('fa-eye');
+                        icon.classList.add('fa-eye-slash');
+                    }
+                }
+            });
+        }
+        
+        // === Form submission: prevent double submission & provide loading state ===
+        const form = document.getElementById('loginForm');
+        const submitBtn = document.getElementById('loginBtn');
+        const originalBtnContent = submitBtn ? submitBtn.innerHTML : '';
+        
+        if (form && submitBtn) {
+            form.addEventListener('submit', function(e) {
+                // Basic client-side validation for empty fields (extra safety)
+                const email = document.getElementById('email');
+                const pwd = document.getElementById('password');
+                let hasError = false;
+                
+                if (!email.value.trim()) {
+                    email.style.borderColor = '#dc2626';
+                    hasError = true;
+                } else {
+                    email.style.borderColor = '';
+                }
+                
+                if (!pwd.value.trim()) {
+                    pwd.style.borderColor = '#dc2626';
+                    hasError = true;
+                } else {
+                    pwd.style.borderColor = '';
+                }
+                
+                if (hasError) {
+                    e.preventDefault();
+                    // Show temporary visual feedback: user must fill both
+                    const errorDiv = document.createElement('div');
+                    if (!document.querySelector('.inline-validation-error')) {
+                        errorDiv.className = 'message error inline-validation-error';
+                        errorDiv.style.marginTop = '-0.5rem';
+                        errorDiv.style.marginBottom = '1rem';
+                        errorDiv.innerHTML = '<i class="fas fa-exclamation-triangle"></i><span>Please fill in both email and password.</span>';
+                        form.insertBefore(errorDiv, form.firstChild);
+                        setTimeout(() => {
+                            errorDiv.style.opacity = '0';
+                            setTimeout(() => errorDiv.remove(), 300);
+                        }, 3000);
+                    }
+                    return false;
+                }
+                
+                // If validation passes: show loading state
+                if (submitBtn) {
+                    submitBtn.disabled = true;
+                    submitBtn.innerHTML = '<i class="fas fa-spinner fa-pulse"></i> Authenticating...';
+                }
+                // Allow form to submit to login.php
+                return true;
+            });
+            
+            // Reset border on focus for better UX
+            const emailInput = document.getElementById('email');
+            const pwdInput = document.getElementById('password');
+            if (emailInput) {
+                emailInput.addEventListener('focus', () => emailInput.style.borderColor = '');
+            }
+            if (pwdInput) {
+                pwdInput.addEventListener('focus', () => pwdInput.style.borderColor = '');
+            }
+        }
+        
+        // auto-hide messages after 5 seconds (optional)
+        const messages = document.querySelectorAll('.message');
+        messages.forEach(msg => {
+            setTimeout(() => {
+                msg.style.transition = 'opacity 0.5s ease';
+                msg.style.opacity = '0';
+                setTimeout(() => {
+                    if(msg.parentNode) msg.remove();
+                }, 500);
+            }, 5500);
+        });
+    })();
+</script>
+</body>
+</html>

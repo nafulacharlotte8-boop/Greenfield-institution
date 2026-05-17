@@ -1,0 +1,6 @@
+body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+.card { border-radius: 12px; margin-bottom: 20px; }
+.btn-primary { background-color: #2c7da0; border: none; }
+.btn-primary:hover { background-color: #1f5068; }
+.navbar { box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+.list-group-item { transition: 0.2s; }

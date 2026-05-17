@@ -1,0 +1,223 @@
+<?php
+require_once 'config.php';
+session_start();
+
+// Redirect if already logged in
+if (isset($_SESSION['user_id'])) {
+    header('Location: dashboard.php');
+    exit;
+}
+
+$error = '';
+$success = '';
+$name = '';
+$email = '';
+
+// Generate CSRF token if not exists
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    // CSRF protection
+    if (!isset($_POST['csrf_token']) || $_POST['csrf_token'] !== $_SESSION['csrf_token']) {
+        $error = 'Invalid form submission. Please try again.';
+    } else {
+        $name = trim($_POST['name'] ?? '');
+        $email = trim($_POST['email'] ?? '');
+        $password = $_POST['password'] ?? '';
+        $confirm_password = $_POST['confirm_password'] ?? '';
+        
+        // Validation
+        if (empty($name) || empty($email) || empty($password) || empty($confirm_password)) {
+            $error = 'All fields are required.';
+        } elseif (strlen($name) < 2 || strlen($name) > 100) {
+            $error = 'Name must be between 2 and 100 characters.';
+        } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $error = 'Please enter a valid email address.';
+        } elseif (strlen($password) < 8) {
+            $error = 'Password must be at least 8 characters long.';
+        } elseif ($password !== $confirm_password) {
+            $error = 'Passwords do not match.';
+        } else {
+            // Check if email already exists
+            try {
+                $stmt = $pdo->prepare("SELECT id FROM users WHERE email = ?");
+                $stmt->execute([$email]);
+                if ($stmt->fetch()) {
+                    $error = 'This email is already registered. Please login or use a different email.';
+                } else {
+                    // Hash password and insert
+                    $hashed_password = password_hash($password, PASSWORD_DEFAULT);
+                    $stmt = $pdo->prepare("INSERT INTO users (name, email, password, role, created_at) VALUES (?, ?, ?, 'student', NOW())");
+                    $stmt->execute([$name, $email, $hashed_password]);
+                    
+                    // Regenerate CSRF token for next use
+                    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+                    
+                    // Redirect to login with success message
+                    header("Location: index.php?registered=1");
+                    exit;
+                }
+            } catch (PDOException $e) {
+                error_log('Registration error: ' . $e->getMessage());
+                $error = 'An internal error occurred. Please try again later.';
+            }
+        }
+    }
+}
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Greenfield Institute - Register</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* Consistent styling with login page */
+        .container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .form-box {
+            background: white;
+            padding: 2.5rem;
+            border-radius: 1rem;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 450px;
+            transition: transform 0.3s ease;
+        }
+        
+        .form-box:hover {
+            transform: translateY(-5px);
+        }
+        
+        .form-box h2 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 1.5rem;
+            font-size: 1.8rem;
+        }
+        
+        .form-box input {
+            width: 100%;
+            padding: 0.8rem;
+            margin-bottom: 1rem;
+            border: 1px solid #ddd;
+            border-radius: 0.5rem;
+            font-size: 1rem;
+            transition: border-color 0.3s ease;
+            box-sizing: border-box;
+        }
+        
+        .form-box input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 2px rgba(102,126,234,0.1);
+        }
+        
+        .form-box button {
+            width: 100%;
+            padding: 0.8rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 0.5rem;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: opacity 0.3s ease;
+        }
+        
+        .form-box button:hover {
+            opacity: 0.9;
+        }
+        
+        .form-box p {
+            text-align: center;
+            margin-top: 1.5rem;
+            color: #666;
+        }
+        
+        .form-box a {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: bold;
+        }
+        
+        .form-box a:hover {
+            text-decoration: underline;
+        }
+        
+        .error {
+            background-color: #fee;
+            color: #c33;
+            padding: 0.8rem;
+            border-radius: 0.5rem;
+            margin-bottom: 1rem;
+            text-align: center;
+            border-left: 4px solid #c33;
+        }
+        
+        .success {
+            background-color: #efe;
+            color: #3c3;
+            padding: 0.8rem;
+            border-radius: 0.5rem;
+            margin-bottom: 1rem;
+            text-align: center;
+            border-left: 4px solid #3c3;
+        }
+        
+        .password-hint {
+            font-size: 0.8rem;
+            color: #888;
+            margin-top: -0.5rem;
+            margin-bottom: 0.5rem;
+            display: block;
+        }
+        
+        @media (max-width: 480px) {
+            .form-box {
+                padding: 1.5rem;
+                margin: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="form-box">
+            <h2>Create Account</h2>
+            
+            <?php if ($error): ?>
+                <div class="error"><?php echo htmlspecialchars($error); ?></div>
+            <?php endif; ?>
+            
+            <form method="POST" action="">
+                <input type="text" name="name" placeholder="Full Name" required 
+                       value="<?php echo htmlspecialchars($name); ?>">
+                <input type="email" name="email" placeholder="Email Address" required 
+                       value="<?php echo htmlspecialchars($email); ?>">
+                <input type="password" name="password" placeholder="Password (min. 8 characters)" required>
+                <small class="password-hint">Use at least 8 characters</small>
+                <input type="password" name="confirm_password" placeholder="Confirm Password" required>
+                <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($_SESSION['csrf_token']); ?>">
+                <button type="submit">Register</button>
+            </form>
+            
+            <p>
+                Already have an account? <a href="index.php">Login here</a><br>
+                <small><a href="forgot_password.php">Forgot Password?</a></small>
+            </p>
+        </div>
+    </div>
+</body>
+</html>
